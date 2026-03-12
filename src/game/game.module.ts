@@ -9,6 +9,6 @@ import { GameStateManager } from '../shared-memory/game-state.manager';
 
 @Module({
   providers: [GameService, GameEngineService, GameStateManager],
-  exports: [GameService],
+  exports: [GameService, GameStateManager],
 })
 export class GameModule {}

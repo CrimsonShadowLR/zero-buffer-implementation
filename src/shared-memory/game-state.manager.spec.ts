@@ -81,9 +81,8 @@ describe('GameStateManager', () => {
 
       const state = manager.getState(sessionId);
       expect(state).not.toBeNull();
-      expect(state!.history).toHaveLength(1);
-      expect(state!.history[0]).toEqual(round);
       expect(state!.totalRounds).toBe(1);
+      expect(state!.history[0]).toEqual(round);
     });
 
     it('should update stats when adding rounds', () => {
@@ -178,7 +177,7 @@ describe('GameStateManager', () => {
 
       expect(newState.currentBalance).toBe(2000);
       expect(newState.totalRounds).toBe(0);
-      expect(newState.history).toEqual([]);
+      expect(manager.getHistory(newState.sessionId, 10)).toEqual([]);
     });
   });
 

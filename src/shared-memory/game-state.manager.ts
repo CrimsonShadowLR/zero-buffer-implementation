@@ -148,6 +148,13 @@ export class GameStateManager {
   }
 
   /**
+   * Get active session count
+   */
+  getActiveSessions(): number {
+    return this.states.size;
+  }
+
+  /**
    * Create empty stats object
    */
   private createEmptyStats(): GameStats {

@@ -11,7 +11,7 @@ async function bootstrap() {
 
   // Enable CORS for frontend
   app.enableCors({
-    origin: '*', // Configure for production
+    origin: process.env.FRONTEND_URL || 'http://localhost:3000',
     credentials: true,
   });
 
@@ -21,6 +21,15 @@ async function bootstrap() {
   logger.log(`Game Simulator Backend running on port ${port}`);
   logger.log(`WebSocket server ready for connections`);
   logger.log(`Binary protocol (MessagePack) enabled`);
+
+  const shutdown = async (signal: string) => {
+    logger.log(`Received ${signal}, shutting down gracefully`);
+    await app.close();
+    process.exit(0);
+  };
+
+  process.on('SIGTERM', () => shutdown('SIGTERM'));
+  process.on('SIGINT', () => shutdown('SIGINT'));
 }
 
 bootstrap().catch((error) => {

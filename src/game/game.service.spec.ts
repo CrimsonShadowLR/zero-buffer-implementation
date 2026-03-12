@@ -31,7 +31,7 @@ describe('GameService', () => {
       expect(state.sessionId).toBe(sessionId);
       expect(state.currentBalance).toBe(initialBalance);
       expect(state.totalRounds).toBe(0);
-      expect(state.history).toEqual([]);
+      expect(service.getHistory(sessionId, 10)).toEqual([]);
     });
   });
 
@@ -84,7 +84,7 @@ describe('GameService', () => {
       const state = service.getState(sessionId);
       expect(state).not.toBeNull();
       expect(state!.totalRounds).toBe(3);
-      expect(state!.history.length).toBe(3);
+      expect(service.getHistory(sessionId, 10).length).toBe(3);
     });
   });
 
@@ -153,7 +153,7 @@ describe('GameService', () => {
 
       expect(newState.currentBalance).toBe(2000);
       expect(newState.totalRounds).toBe(0);
-      expect(newState.history).toEqual([]);
+      expect(service.getHistory(sessionId, 10)).toEqual([]);
     });
   });
 

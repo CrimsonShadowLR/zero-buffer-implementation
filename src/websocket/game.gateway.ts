@@ -13,7 +13,7 @@ import { SocketSenderService } from './services/socket-sender.service';
 
 @WebSocketGateway({
   cors: {
-    origin: '*',
+    origin: process.env.FRONTEND_URL || 'http://localhost:3000',
   },
   transports: ['websocket'],
   perMessageDeflate: false,

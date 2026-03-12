@@ -4,7 +4,7 @@
  */
 
 import { Injectable } from '@nestjs/common';
-import { RiskLevel, RISK_CONFIGS, GameRound, ErrorCode } from '../types/game.types';
+import { RiskLevel, RiskConfig, RISK_CONFIGS, GameRound, ErrorCode } from '../types/game.types';
 import { GameError } from './game.service';
 import * as crypto from 'crypto';
 
@@ -39,11 +39,11 @@ export class GameEngineService {
   ): GameRound {
     // Validate inputs
     if (betAmount <= 0) {
-      throw new Error('Bet amount must be positive');
+      throw new GameError('Bet amount must be positive', ErrorCode.INVALID_BET_AMOUNT);
     }
 
     if (betAmount > currentBalance) {
-      throw new Error('Insufficient balance');
+      throw new GameError('Insufficient balance', ErrorCode.INSUFFICIENT_BALANCE);
     }
 
     const config = RISK_CONFIGS[riskLevel];
@@ -107,6 +107,33 @@ export class GameEngineService {
    */
   validateBet(betAmount: number, balance: number): boolean {
     return betAmount > 0 && betAmount <= balance;
+  }
+
+  /**
+   * Get risk configuration for a given risk level
+   */
+  getRiskConfig(riskLevel: RiskLevel): RiskConfig {
+    const config = RISK_CONFIGS[riskLevel];
+    if (!config) {
+      throw new GameError('Invalid risk level', ErrorCode.INVALID_RISK_LEVEL);
+    }
+    return config;
+  }
+
+  /**
+   * Get house edge as a decimal for a given risk level
+   */
+  getHouseEdge(riskLevel: RiskLevel): number {
+    const config = this.getRiskConfig(riskLevel);
+    return 1 - config.winProbability * config.multiplier;
+  }
+
+  /**
+   * Calculate expected value for a bet at a given risk level
+   */
+  calculateExpectedValue(betAmount: number, riskLevel: RiskLevel): number {
+    const config = this.getRiskConfig(riskLevel);
+    return betAmount * (config.winProbability * config.multiplier - 1);
   }
 
 }

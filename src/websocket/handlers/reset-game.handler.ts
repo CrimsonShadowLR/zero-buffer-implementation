@@ -19,7 +19,7 @@ export class ResetGameHandler {
       message.initialBalance <= 0 ||
       message.initialBalance > this.MAX_BALANCE
     ) {
-      throw new GameError('Invalid initial balance', ErrorCode.INVALID_BET_AMOUNT);
+      throw new GameError('Invalid initial balance', ErrorCode.INVALID_MESSAGE);
     }
 
     this.gameService.resetSession(sessionId, message.initialBalance);
