@@ -25,7 +25,6 @@ export class GameGateway
   server: Server;
 
   private readonly logger = new Logger(GameGateway.name);
-  private readonly connections: Map<string, string> = new Map();
 
   constructor(
     private readonly gameService: GameService,
@@ -39,30 +38,21 @@ export class GameGateway
     server.on('connection', (socket: Socket) => {
       socket.conn.on('packet', (packet) => {
         if (packet.type === 'message' && packet.data instanceof Buffer) {
-          const sessionId = this.connections.get(socket.id);
-          if (!sessionId) return;
-          this.router.route(socket, packet.data, sessionId);
+          this.router.route(socket, packet.data, socket.id);
         }
       });
     });
   }
 
   handleConnection(client: Socket): void {
-    const sessionId = client.id;
-    this.connections.set(client.id, sessionId);
     this.logger.log(`Client connected: ${client.id}`);
-
-    this.gameService.initializeSession(sessionId, 1000);
-    this.sender.sendStateUpdate(client, sessionId);
+    this.gameService.initializeSession(client.id, 1000);
+    this.sender.sendStateUpdate(client, client.id);
   }
 
   handleDisconnect(client: Socket): void {
-    const sessionId = this.connections.get(client.id);
-    if (sessionId) {
-      this.gameService.endSession(sessionId);
-      this.connections.delete(client.id);
-    }
     this.logger.log(`Client disconnected: ${client.id}`);
+    this.gameService.endSession(client.id);
   }
 
 }

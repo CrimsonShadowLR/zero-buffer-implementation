@@ -18,8 +18,9 @@ export class GameStateManager {
   // Session storage with O(1) access
   private states: Map<string, GameState> = new Map();
 
-  // Circular buffer for history (fixed size, no reallocations)
+  // Circular buffer metadata: head = next write index, count = filled slots
   private readonly MAX_HISTORY_SIZE = 1000;
+  private historyMeta: Map<string, { head: number; count: number }> = new Map();
 
   /**
    * Create a new game session with initial state
@@ -29,11 +30,12 @@ export class GameStateManager {
       sessionId,
       currentBalance: initialBalance,
       totalRounds: 0,
-      history: [],
+      history: new Array<GameRound>(this.MAX_HISTORY_SIZE),
       stats: this.createEmptyStats(),
     };
 
     this.states.set(sessionId, state);
+    this.historyMeta.set(sessionId, { head: 0, count: 0 });
     return state;
   }
 
@@ -56,19 +58,17 @@ export class GameStateManager {
   }
 
   /**
-   * Add round to history with circular buffer pattern
-   * Prevents unlimited memory growth
+   * Add round to history using a circular buffer
+   * O(1) writes regardless of history size
    */
   addRound(sessionId: string, round: GameRound): void {
     const state = this.states.get(sessionId);
     if (!state) return;
 
-    // Circular buffer: remove oldest when at capacity
-    if (state.history.length >= this.MAX_HISTORY_SIZE) {
-      state.history.shift();
-    }
-
-    state.history.push(round);
+    const meta = this.historyMeta.get(sessionId)!;
+    state.history[meta.head] = round;
+    meta.head = (meta.head + 1) % this.MAX_HISTORY_SIZE;
+    meta.count = Math.min(meta.count + 1, this.MAX_HISTORY_SIZE);
     state.totalRounds++;
 
     // Update stats atomically
@@ -97,15 +97,22 @@ export class GameStateManager {
   }
 
   /**
-   * Get recent history (zero-copy slice)
+   * Get recent history from circular buffer (oldest to newest)
    */
   getHistory(sessionId: string, limit: number): GameRound[] {
     const state = this.states.get(sessionId);
     if (!state) return [];
 
-    const historyLength = state.history.length;
-    const startIndex = Math.max(0, historyLength - limit);
-    return state.history.slice(startIndex);
+    const meta = this.historyMeta.get(sessionId)!;
+    const available = Math.min(meta.count, limit);
+    const result: GameRound[] = new Array(available);
+
+    for (let i = 0; i < available; i++) {
+      const index = (meta.head - available + i + this.MAX_HISTORY_SIZE) % this.MAX_HISTORY_SIZE;
+      result[i] = state.history[index];
+    }
+
+    return result;
   }
 
   /**
@@ -121,6 +128,7 @@ export class GameStateManager {
    */
   resetState(sessionId: string, initialBalance: number): GameState {
     this.states.delete(sessionId);
+    this.historyMeta.delete(sessionId);
     return this.createSession(sessionId, initialBalance);
   }
 
@@ -128,6 +136,7 @@ export class GameStateManager {
    * Delete session (cleanup)
    */
   deleteSession(sessionId: string): boolean {
+    this.historyMeta.delete(sessionId);
     return this.states.delete(sessionId);
   }
 
