@@ -62,9 +62,15 @@ export class GameService {
     }
 
     // Validate bet
-    if (!this.gameEngine.validateBet(betAmount, state.currentBalance)) {
+    if (betAmount <= 0) {
       throw new GameError(
-        `Invalid bet amount: ${betAmount} (balance: ${state.currentBalance})`,
+        `Bet amount must be positive`,
+        ErrorCode.INVALID_BET_AMOUNT,
+      );
+    }
+    if (betAmount > state.currentBalance) {
+      throw new GameError(
+        `Insufficient balance: ${betAmount} > ${state.currentBalance}`,
         ErrorCode.INSUFFICIENT_BALANCE,
       );
     }

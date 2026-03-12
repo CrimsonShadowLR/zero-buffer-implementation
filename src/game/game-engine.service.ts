@@ -4,7 +4,8 @@
  */
 
 import { Injectable } from '@nestjs/common';
-import { RiskLevel, RISK_CONFIGS, GameRound } from '../types/game.types';
+import { RiskLevel, RISK_CONFIGS, GameRound, ErrorCode } from '../types/game.types';
+import { GameError } from './game.service';
 import * as crypto from 'crypto';
 
 /**
@@ -47,7 +48,7 @@ export class GameEngineService {
 
     const config = RISK_CONFIGS[riskLevel];
     if (!config) {
-      throw new Error('Invalid risk level');
+      throw new GameError('Invalid risk level', ErrorCode.INVALID_RISK_LEVEL);
     }
 
     // Generate random outcome
