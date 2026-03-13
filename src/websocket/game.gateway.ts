@@ -46,8 +46,7 @@ export class GameGateway
 
   handleConnection(client: Socket): void {
     this.logger.log(`Client connected: ${client.id}`);
-    this.gameService.initializeSession(client.id, 1000);
-    this.sender.sendStateUpdate(client, client.id);
+    this.gameService.initializeSession(client.id, 0);
   }
 
   handleDisconnect(client: Socket): void {

@@ -186,8 +186,8 @@ describe('GameGateway', () => {
 
       gateway.handleConnection(mockClient);
 
-      expect(gameService.initializeSession).toHaveBeenCalledWith('client-abc', 1000);
-      expect(sender.sendStateUpdate).toHaveBeenCalledWith(mockClient, 'client-abc');
+      expect(gameService.initializeSession).toHaveBeenCalledWith('client-abc', 0);
+      expect(sender.sendStateUpdate).not.toHaveBeenCalled();
     });
   });
 
