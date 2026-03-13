@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { GameEngineService } from './game-engine.service';
-import { RiskLevel, GameRound } from '../types/game.types';
+import { RiskLevel, GameRound, RISK_CONFIGS } from '../types/game.types';
+import { GameError } from './game.service';
 
 describe('GameEngineService', () => {
   let service: GameEngineService;
@@ -117,4 +118,108 @@ describe('GameEngineService', () => {
     });
   });
 
+  describe('getRiskConfig', () => {
+    it('should return config for LOW risk level', () => {
+      const config = service.getRiskConfig(RiskLevel.LOW);
+      expect(config).toBeDefined();
+      expect(config.multiplier).toBe(RISK_CONFIGS[RiskLevel.LOW].multiplier);
+      expect(config.winProbability).toBe(RISK_CONFIGS[RiskLevel.LOW].winProbability);
+    });
+
+    it('should return config for MEDIUM risk level', () => {
+      const config = service.getRiskConfig(RiskLevel.MEDIUM);
+      expect(config.multiplier).toBe(RISK_CONFIGS[RiskLevel.MEDIUM].multiplier);
+    });
+
+    it('should return config for HIGH risk level', () => {
+      const config = service.getRiskConfig(RiskLevel.HIGH);
+      expect(config.multiplier).toBe(RISK_CONFIGS[RiskLevel.HIGH].multiplier);
+    });
+
+    it('should return config for MAX risk level', () => {
+      const config = service.getRiskConfig(RiskLevel.MAX);
+      expect(config.multiplier).toBe(RISK_CONFIGS[RiskLevel.MAX].multiplier);
+    });
+
+    it('should throw GameError for invalid risk level', () => {
+      expect(() => {
+        service.getRiskConfig(999 as RiskLevel);
+      }).toThrow(GameError);
+
+      try {
+        service.getRiskConfig(999 as RiskLevel);
+      } catch (err) {
+        expect(err).toBeInstanceOf(GameError);
+        expect((err as GameError).message).toMatch(/Invalid risk level/i);
+      }
+    });
+  });
+
+  describe('getHouseEdge', () => {
+    it('should calculate house edge for LOW risk', () => {
+      const config = RISK_CONFIGS[RiskLevel.LOW];
+      const expected = 1 - config.winProbability * config.multiplier;
+      expect(service.getHouseEdge(RiskLevel.LOW)).toBeCloseTo(expected, 10);
+    });
+
+    it('should calculate house edge for MEDIUM risk', () => {
+      const config = RISK_CONFIGS[RiskLevel.MEDIUM];
+      const expected = 1 - config.winProbability * config.multiplier;
+      expect(service.getHouseEdge(RiskLevel.MEDIUM)).toBeCloseTo(expected, 10);
+    });
+
+    it('should calculate house edge for HIGH risk', () => {
+      const config = RISK_CONFIGS[RiskLevel.HIGH];
+      const expected = 1 - config.winProbability * config.multiplier;
+      expect(service.getHouseEdge(RiskLevel.HIGH)).toBeCloseTo(expected, 10);
+    });
+
+    it('should calculate house edge for MAX risk', () => {
+      const config = RISK_CONFIGS[RiskLevel.MAX];
+      const expected = 1 - config.winProbability * config.multiplier;
+      expect(service.getHouseEdge(RiskLevel.MAX)).toBeCloseTo(expected, 10);
+    });
+  });
+
+  describe('calculateExpectedValue', () => {
+    it('should calculate expected value for LOW risk', () => {
+      const betAmount = 100;
+      const config = RISK_CONFIGS[RiskLevel.LOW];
+      const expected = betAmount * (config.winProbability * config.multiplier - 1);
+      expect(service.calculateExpectedValue(betAmount, RiskLevel.LOW)).toBeCloseTo(expected, 10);
+    });
+
+    it('should calculate expected value for MEDIUM risk', () => {
+      const betAmount = 200;
+      const config = RISK_CONFIGS[RiskLevel.MEDIUM];
+      const expected = betAmount * (config.winProbability * config.multiplier - 1);
+      expect(service.calculateExpectedValue(betAmount, RiskLevel.MEDIUM)).toBeCloseTo(expected, 10);
+    });
+
+    it('should calculate expected value for HIGH risk', () => {
+      const betAmount = 50;
+      const config = RISK_CONFIGS[RiskLevel.HIGH];
+      const expected = betAmount * (config.winProbability * config.multiplier - 1);
+      expect(service.calculateExpectedValue(betAmount, RiskLevel.HIGH)).toBeCloseTo(expected, 10);
+    });
+
+    it('should calculate expected value for MAX risk', () => {
+      const betAmount = 10;
+      const config = RISK_CONFIGS[RiskLevel.MAX];
+      const expected = betAmount * (config.winProbability * config.multiplier - 1);
+      expect(service.calculateExpectedValue(betAmount, RiskLevel.MAX)).toBeCloseTo(expected, 10);
+    });
+  });
+
+  describe('buffer refill', () => {
+    it('should refill the random buffer after 256 reads (RANDOM_BUFFER_SIZE=1024, 4 bytes each)', () => {
+      // 1024 / 4 = 256 reads before the buffer is exhausted and refilled.
+      // We run 260 rounds to cross the refill threshold.
+      const balance = 1_000_000_000;
+      for (let i = 1; i <= 260; i++) {
+        const result = service.executeRound(i, 1, RiskLevel.LOW, balance);
+        expect(result).toBeDefined();
+      }
+    });
+  });
 });

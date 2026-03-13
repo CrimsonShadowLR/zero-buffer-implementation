@@ -59,6 +59,13 @@ describe('GameStateManager', () => {
       expect(state).not.toBeNull();
       expect(state!.currentBalance).toBe(1500);
     });
+
+    it('should do nothing when session does not exist', () => {
+      // Should not throw - covers the false branch of the if(state) check
+      expect(() => {
+        manager.updateBalance('non-existent-session', 9999);
+      }).not.toThrow();
+    });
   });
 
   describe('addRound', () => {
@@ -83,6 +90,24 @@ describe('GameStateManager', () => {
       expect(state).not.toBeNull();
       expect(state!.totalRounds).toBe(1);
       expect(state!.history[0]).toEqual(round);
+    });
+
+    it('should return early when session does not exist', () => {
+      const round: GameRound = {
+        roundId: 1,
+        timestamp: Date.now(),
+        riskLevel: RiskLevel.LOW,
+        betAmount: 100,
+        isWin: true,
+        multiplier: 1.5,
+        payout: 150,
+        balanceAfter: 1050,
+      };
+
+      // Should not throw - covers the early return when state is missing
+      expect(() => {
+        manager.addRound('non-existent-session', round);
+      }).not.toThrow();
     });
 
     it('should update stats when adding rounds', () => {
@@ -210,6 +235,21 @@ describe('GameStateManager', () => {
 
       manager.deleteSession('session-1');
       expect(manager.getSessionCount()).toBe(1);
+    });
+  });
+
+  describe('getActiveSessions', () => {
+    it('should return the number of active sessions', () => {
+      expect(manager.getActiveSessions()).toBe(0);
+
+      manager.createSession('active-1', 500);
+      expect(manager.getActiveSessions()).toBe(1);
+
+      manager.createSession('active-2', 800);
+      expect(manager.getActiveSessions()).toBe(2);
+
+      manager.deleteSession('active-1');
+      expect(manager.getActiveSessions()).toBe(1);
     });
   });
 });

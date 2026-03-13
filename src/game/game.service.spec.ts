@@ -2,7 +2,8 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { GameService } from './game.service';
 import { GameEngineService } from './game-engine.service';
 import { GameStateManager } from '../shared-memory/game-state.manager';
-import { RiskLevel } from '../types/game.types';
+import { RiskLevel, ErrorCode } from '../types/game.types';
+import { GameError } from './game.service';
 
 
 describe('GameService', () => {
@@ -62,6 +63,32 @@ describe('GameService', () => {
       expect(() => {
         service.playRound('non-existent', 100, RiskLevel.LOW);
       }).toThrow();
+    });
+
+    it('should throw GameError with INVALID_BET_AMOUNT when betAmount is zero', () => {
+      const sessionId = 'test-session-bet-zero';
+      service.initializeSession(sessionId, 1000);
+
+      expect(() => {
+        service.playRound(sessionId, 0, RiskLevel.LOW);
+      }).toThrow(GameError);
+
+      try {
+        service.playRound(sessionId, 0, RiskLevel.LOW);
+      } catch (err) {
+        expect(err).toBeInstanceOf(GameError);
+        expect((err as GameError).code).toBe(ErrorCode.INVALID_BET_AMOUNT);
+        expect((err as GameError).message).toMatch(/positive/i);
+      }
+    });
+
+    it('should throw GameError with INVALID_BET_AMOUNT when betAmount is negative', () => {
+      const sessionId = 'test-session-bet-neg';
+      service.initializeSession(sessionId, 1000);
+
+      expect(() => {
+        service.playRound(sessionId, -50, RiskLevel.LOW);
+      }).toThrow(GameError);
     });
 
     it('should throw error for insufficient balance', () => {
@@ -169,4 +196,18 @@ describe('GameService', () => {
     });
   });
 
+  describe('getActiveSessionCount', () => {
+    it('should return the number of active sessions', () => {
+      expect(service.getActiveSessionCount()).toBe(0);
+
+      service.initializeSession('s1', 1000);
+      expect(service.getActiveSessionCount()).toBe(1);
+
+      service.initializeSession('s2', 2000);
+      expect(service.getActiveSessionCount()).toBe(2);
+
+      service.endSession('s1');
+      expect(service.getActiveSessionCount()).toBe(1);
+    });
+  });
 });
