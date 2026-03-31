@@ -2,7 +2,12 @@ import { Injectable } from '@nestjs/common';
 import { Socket } from 'socket.io';
 import { GameService, GameError } from '../../game/game.service';
 import { SocketSenderService } from '../services/socket-sender.service';
-import { ErrorCode, ResetGameRequest } from '../../types/game.types';
+import {
+  ErrorCode,
+  MessageType,
+  ResetGameRequest,
+  StateUpdateResponse,
+} from '../../types/game.types';
 
 @Injectable()
 export class ResetGameHandler {
@@ -22,7 +27,16 @@ export class ResetGameHandler {
       throw new GameError('Invalid initial balance', ErrorCode.INVALID_MESSAGE);
     }
 
-    this.gameService.resetSession(sessionId, message.initialBalance);
-    this.sender.sendStateUpdate(socket, sessionId);
+    const state = this.gameService.resetSession(sessionId, message.initialBalance);
+    const stats = this.gameService.getStats(sessionId);
+
+    const response: StateUpdateResponse = {
+      type: MessageType.STATE_UPDATE,
+      balance: state.currentBalance,
+      roundCount: state.totalRounds,
+      stats: stats!,
+    };
+
+    this.sender.send(socket, response);
   }
 }

@@ -10,20 +10,6 @@ export enum RiskLevel {
   MAX = 3,
 }
 
-export const RISK_LEVEL_MAP: Record<string, RiskLevel> = {
-  low: RiskLevel.LOW,
-  medium: RiskLevel.MEDIUM,
-  high: RiskLevel.HIGH,
-  max: RiskLevel.MAX,
-};
-
-export const RISK_LEVEL_STRING_MAP: Record<RiskLevel, string> = {
-  [RiskLevel.LOW]: 'low',
-  [RiskLevel.MEDIUM]: 'medium',
-  [RiskLevel.HIGH]: 'high',
-  [RiskLevel.MAX]: 'max',
-};
-
 /**
  * Risk configuration for game mechanics
  * Multipliers represent potential payout
@@ -32,30 +18,13 @@ export const RISK_LEVEL_STRING_MAP: Record<RiskLevel, string> = {
 export interface RiskConfig {
   multiplier: number;
   winProbability: number;
-  label: string;
 }
 
 export const RISK_CONFIGS: Record<RiskLevel, RiskConfig> = {
-  [RiskLevel.LOW]: {
-    multiplier: 1.5,
-    winProbability: 0.7,
-    label: 'Low Risk (1.5x)',
-  },
-  [RiskLevel.MEDIUM]: {
-    multiplier: 2.0,
-    winProbability: 0.5,
-    label: 'Medium Risk (2x)',
-  },
-  [RiskLevel.HIGH]: {
-    multiplier: 3.0,
-    winProbability: 0.33,
-    label: 'High Risk (3x)',
-  },
-  [RiskLevel.MAX]: {
-    multiplier: 5.0,
-    winProbability: 0.2,
-    label: 'Max Risk (5x)',
-  },
+  [RiskLevel.LOW]:    { multiplier: 1.5, winProbability: 0.7 },
+  [RiskLevel.MEDIUM]: { multiplier: 2.0, winProbability: 0.5 },
+  [RiskLevel.HIGH]:   { multiplier: 3.0, winProbability: 0.33 },
+  [RiskLevel.MAX]:    { multiplier: 5.0, winProbability: 0.2 },
 };
 
 /**

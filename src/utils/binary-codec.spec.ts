@@ -1,128 +1,69 @@
-import { MessageType } from '../types/game.types';
+import { encode, decode } from './binary-codec';
+import { MessageType, RiskLevel } from '../types/game.types';
 
-// Mock msgpackr before importing the module under test
-jest.mock('msgpackr', () => ({
-  pack: jest.fn(),
-  unpack: jest.fn(),
-}));
+describe('binary-codec', () => {
+  describe('round-trip', () => {
+    it('should encode and decode a PLAY_ROUND message', () => {
+      const original = { type: MessageType.PLAY_ROUND, betAmount: 100, riskLevel: RiskLevel.HIGH };
+      const decoded = decode(encode(original));
+      expect(decoded).toEqual(original);
+    });
 
-import { pack, unpack } from 'msgpackr';
+    it('should encode and decode a GET_HISTORY message', () => {
+      const original = { type: MessageType.GET_HISTORY, limit: 20 };
+      const decoded = decode(encode(original));
+      expect(decoded).toEqual(original);
+    });
 
-// Import after mock is in place
-import { codec } from './binary-codec';
+    it('should encode and decode a GET_STATS message', () => {
+      const original = { type: MessageType.GET_STATS };
+      const decoded = decode(encode(original));
+      expect(decoded).toEqual(original);
+    });
 
-const mockPack = pack as jest.Mock;
-const mockUnpack = unpack as jest.Mock;
+    it('should encode and decode a RESET_GAME message', () => {
+      const original = { type: MessageType.RESET_GAME, initialBalance: 5000 };
+      const decoded = decode(encode(original));
+      expect(decoded).toEqual(original);
+    });
 
-describe('BinaryCodec', () => {
-  beforeEach(() => {
-    jest.clearAllMocks();
+    it('should preserve numeric precision across encode/decode', () => {
+      const original = { type: MessageType.PLAY_ROUND, betAmount: 0.01, riskLevel: RiskLevel.LOW };
+      const decoded = decode(encode(original)) as typeof original;
+      expect(decoded.betAmount).toBeCloseTo(0.01);
+    });
   });
 
   describe('encode', () => {
-    it('should encode a ServerMessage into a Buffer', () => {
-      const fakeBytes = Buffer.from([0x01, 0x02, 0x03]);
-      mockPack.mockReturnValue(fakeBytes);
-
-      const message = {
-        type: MessageType.STATE_UPDATE,
-        balance: 1000,
-        roundCount: 0,
-        stats: {
-          totalRounds: 0,
-          wins: 0,
-          losses: 0,
-          totalWagered: 0,
-          totalPayout: 0,
-          netPnL: 0,
-          winRate: 0,
-        },
-      } as const;
-
-      const result = codec.encode(message);
-
+    it('should return a Buffer', () => {
+      const result = encode({ type: MessageType.GET_STATS });
       expect(result).toBeInstanceOf(Buffer);
-      expect(mockPack).toHaveBeenCalledWith(message);
-    });
-
-    it('should throw an error when pack fails', () => {
-      mockPack.mockImplementation(() => {
-        throw new Error('pack failure');
-      });
-
-      const message = {
-        type: MessageType.STATE_UPDATE,
-        balance: 1000,
-        roundCount: 0,
-        stats: {
-          totalRounds: 0,
-          wins: 0,
-          losses: 0,
-          totalWagered: 0,
-          totalPayout: 0,
-          netPnL: 0,
-          winRate: 0,
-        },
-      } as const;
-
-      expect(() => codec.encode(message)).toThrow('Failed to encode message: pack failure');
     });
   });
 
   describe('decode', () => {
-    it('should decode a Buffer into a ClientMessage', () => {
-      const validMessage = { type: MessageType.PLAY_ROUND, betAmount: 100, riskLevel: 0 };
-      mockUnpack.mockReturnValue(validMessage);
-
-      const buffer = Buffer.from([0x01]);
-      const result = codec.decode(buffer);
-
-      expect(result).toEqual(validMessage);
-      expect(mockUnpack).toHaveBeenCalledWith(buffer);
+    it('should accept a Uint8Array', () => {
+      const buf = encode({ type: MessageType.GET_STATS });
+      const decoded = decode(new Uint8Array(buf));
+      expect(decoded.type).toBe(MessageType.GET_STATS);
     });
 
-    it('should decode a Uint8Array into a ClientMessage', () => {
-      const validMessage = { type: MessageType.GET_HISTORY, limit: 10 };
-      mockUnpack.mockReturnValue(validMessage);
-
-      const buffer = new Uint8Array([0x01]);
-      const result = codec.decode(buffer);
-
-      expect(result).toEqual(validMessage);
+    it('should throw on a malformed buffer', () => {
+      const garbage = Buffer.from([0xff, 0xfe, 0x00, 0x01]);
+      expect(() => decode(garbage)).toThrow('Failed to decode message');
     });
 
-    it('should throw when unpacked value is null', () => {
-      mockUnpack.mockReturnValue(null);
-
-      expect(() => codec.decode(Buffer.from([0x01]))).toThrow(
-        'Failed to decode message: Invalid message structure',
-      );
+    it('should throw when decoded value has no numeric type field', () => {
+      // Encode a plain object with a string type to simulate invalid input
+      const { pack } = require('msgpackr');
+      const buf = Buffer.from(pack({ type: 'bad' }));
+      expect(() => decode(buf)).toThrow('Failed to decode message: Invalid message structure');
     });
 
-    it('should throw when unpacked value is not an object', () => {
-      mockUnpack.mockReturnValue(42);
-
-      expect(() => codec.decode(Buffer.from([0x01]))).toThrow(
-        'Failed to decode message: Invalid message structure',
-      );
-    });
-
-    it('should throw when unpacked object has no numeric type field', () => {
-      mockUnpack.mockReturnValue({ type: 'not-a-number' });
-
-      expect(() => codec.decode(Buffer.from([0x01]))).toThrow(
-        'Failed to decode message: Invalid message structure',
-      );
-    });
-
-    it('should throw when unpack itself throws', () => {
-      mockUnpack.mockImplementation(() => {
-        throw new Error('unpack failure');
-      });
-
-      expect(() => codec.decode(Buffer.from([0x01]))).toThrow(
-        'Failed to decode message: unpack failure',
-      );
+    it('should throw when decoded value is not an object', () => {
+      const { pack } = require('msgpackr');
+      const buf = Buffer.from(pack(42));
+      expect(() => decode(buf)).toThrow('Failed to decode message: Invalid message structure');
     });
   });
 });

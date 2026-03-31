@@ -238,18 +238,4 @@ describe('GameStateManager', () => {
     });
   });
 
-  describe('getActiveSessions', () => {
-    it('should return the number of active sessions', () => {
-      expect(manager.getActiveSessions()).toBe(0);
-
-      manager.createSession('active-1', 500);
-      expect(manager.getActiveSessions()).toBe(1);
-
-      manager.createSession('active-2', 800);
-      expect(manager.getActiveSessions()).toBe(2);
-
-      manager.deleteSession('active-1');
-      expect(manager.getActiveSessions()).toBe(1);
-    });
-  });
 });

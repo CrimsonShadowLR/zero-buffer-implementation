@@ -1,6 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { AppService } from './app.service';
-import { GameStateManager } from './shared-memory/game-state.manager';
+import { GameStateManager } from './state/game-state.manager';
 
 describe('AppService', () => {
   let service: AppService;
@@ -8,7 +8,7 @@ describe('AppService', () => {
 
   beforeEach(async () => {
     const mockStateManager = {
-      getActiveSessions: jest.fn().mockReturnValue(7),
+      getSessionCount: jest.fn().mockReturnValue(7),
     };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -26,17 +26,11 @@ describe('AppService', () => {
     expect(service).toBeDefined();
   });
 
-  describe('getHello', () => {
-    it('should return "Hello World!"', () => {
-      expect(service.getHello()).toBe('Hello World!');
-    });
-  });
-
   describe('getActiveSessions', () => {
-    it('should delegate to stateManager.getActiveSessions()', () => {
+    it('should delegate to stateManager.getSessionCount()', () => {
       const result = service.getActiveSessions();
       expect(result).toBe(7);
-      expect(stateManager.getActiveSessions).toHaveBeenCalledTimes(1);
+      expect(stateManager.getSessionCount).toHaveBeenCalledTimes(1);
     });
   });
 });

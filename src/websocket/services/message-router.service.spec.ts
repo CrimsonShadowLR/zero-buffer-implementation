@@ -92,7 +92,7 @@ describe('MessageRouterService', () => {
 
     it('should send INVALID_MESSAGE error when buffer cannot be decoded', () => {
       // pack(null) produces a valid msgpack payload that decodes to null,
-      // which fails the message structure check inside codec.decode
+      // which fails the message structure check inside decode()
       const invalidBuffer = Buffer.from(pack(null));
       service.route(mockSocket, invalidBuffer, sessionId);
       expect(sender.sendError).toHaveBeenCalledWith(

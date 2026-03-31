@@ -5,7 +5,7 @@
 
 import { Injectable, Logger } from '@nestjs/common';
 import { GameEngineService } from './game-engine.service';
-import { GameStateManager } from '../shared-memory/game-state.manager';
+import { GameStateManager } from '../state/game-state.manager';
 import {
   RiskLevel,
   GameRound,
@@ -126,13 +126,6 @@ export class GameService {
   endSession(sessionId: string): void {
     this.logger.log(`Ending session ${sessionId}`);
     this.stateManager.deleteSession(sessionId);
-  }
-
-  /**
-   * Get active session count
-   */
-  getActiveSessionCount(): number {
-    return this.stateManager.getSessionCount();
   }
 
 }

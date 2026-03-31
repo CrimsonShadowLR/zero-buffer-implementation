@@ -1,7 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { GameService } from './game.service';
 import { GameEngineService } from './game-engine.service';
-import { GameStateManager } from '../shared-memory/game-state.manager';
+import { GameStateManager } from '../state/game-state.manager';
 import { RiskLevel, ErrorCode } from '../types/game.types';
 import { GameError } from './game.service';
 
@@ -196,18 +196,4 @@ describe('GameService', () => {
     });
   });
 
-  describe('getActiveSessionCount', () => {
-    it('should return the number of active sessions', () => {
-      expect(service.getActiveSessionCount()).toBe(0);
-
-      service.initializeSession('s1', 1000);
-      expect(service.getActiveSessionCount()).toBe(1);
-
-      service.initializeSession('s2', 2000);
-      expect(service.getActiveSessionCount()).toBe(2);
-
-      service.endSession('s1');
-      expect(service.getActiveSessionCount()).toBe(1);
-    });
-  });
 });

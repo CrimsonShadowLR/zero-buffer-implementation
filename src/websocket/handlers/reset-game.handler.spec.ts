@@ -4,6 +4,24 @@ import { GameService, GameError } from '../../game/game.service';
 import { SocketSenderService } from '../services/socket-sender.service';
 import { ErrorCode, MessageType } from '../../types/game.types';
 
+const mockStats = {
+  totalRounds: 0,
+  wins: 0,
+  losses: 0,
+  totalWagered: 0,
+  totalPayout: 0,
+  netPnL: 0,
+  winRate: 0,
+};
+
+const mockState = {
+  sessionId: 'sess-reset',
+  currentBalance: 1000,
+  totalRounds: 0,
+  history: [],
+  stats: mockStats,
+};
+
 describe('ResetGameHandler', () => {
   let handler: ResetGameHandler;
   let gameService: GameService;
@@ -11,11 +29,12 @@ describe('ResetGameHandler', () => {
 
   beforeEach(async () => {
     const mockGameService = {
-      resetSession: jest.fn(),
+      resetSession: jest.fn().mockReturnValue(mockState),
+      getStats: jest.fn().mockReturnValue(mockStats),
     };
 
     const mockSender = {
-      sendStateUpdate: jest.fn(),
+      send: jest.fn(),
     };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -36,7 +55,7 @@ describe('ResetGameHandler', () => {
   });
 
   describe('handle', () => {
-    it('should reset session and send state update for valid initial balance', () => {
+    it('should reset session and send STATE_UPDATE response for valid initial balance', () => {
       const mockSocket = { emit: jest.fn() } as any;
       const sessionId = 'sess-reset';
       const message = { type: MessageType.RESET_GAME as const, initialBalance: 1000 };
@@ -44,7 +63,11 @@ describe('ResetGameHandler', () => {
       handler.handle(mockSocket, sessionId, message);
 
       expect(gameService.resetSession).toHaveBeenCalledWith(sessionId, 1000);
-      expect(sender.sendStateUpdate).toHaveBeenCalledWith(mockSocket, sessionId);
+      expect(gameService.getStats).toHaveBeenCalledWith(sessionId);
+      expect(sender.send).toHaveBeenCalledWith(
+        mockSocket,
+        expect.objectContaining({ type: MessageType.STATE_UPDATE, balance: 1000 }),
+      );
     });
 
     it('should throw GameError for initialBalance of 0', () => {
@@ -78,7 +101,6 @@ describe('ResetGameHandler', () => {
 
     it('should throw GameError for initialBalance exceeding MAX_BALANCE', () => {
       const mockSocket = { emit: jest.fn() } as any;
-      // MAX_BALANCE is 1_000_000_000; one more should fail
       const message = { type: MessageType.RESET_GAME as const, initialBalance: 1_000_000_001 };
 
       expect(() => handler.handle(mockSocket, 'sess-reset', message)).toThrow(GameError);

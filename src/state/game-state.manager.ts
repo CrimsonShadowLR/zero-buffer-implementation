@@ -1,30 +1,18 @@
-/**
- * Shared memory manager for game state
- * Uses in-memory structures optimized for high-frequency access
- *
- * Note: Node.js SharedArrayBuffer is limited for complex objects,
- * so we use an optimized in-memory structure with minimal allocations
- */
-
 import { Injectable } from '@nestjs/common';
 import { GameState, GameRound, GameStats } from '../types/game.types';
 
 /**
- * High-performance game state manager
- * Optimized for minimal allocations and cache-friendly access patterns
+ * In-memory session store. Keyed by socket ID.
+ * History is a fixed-size circular buffer to bound memory per session.
  */
 @Injectable()
 export class GameStateManager {
-  // Session storage with O(1) access
   private states: Map<string, GameState> = new Map();
 
   // Circular buffer metadata: head = next write index, count = filled slots
   private readonly MAX_HISTORY_SIZE = 1000;
   private historyMeta: Map<string, { head: number; count: number }> = new Map();
 
-  /**
-   * Create a new game session with initial state
-   */
   createSession(sessionId: string, initialBalance: number): GameState {
     const state: GameState = {
       sessionId,
@@ -39,17 +27,10 @@ export class GameStateManager {
     return state;
   }
 
-  /**
-   * Get game state (zero-copy reference)
-   * Returns the actual state object for direct manipulation
-   */
   getState(sessionId: string): GameState | null {
     return this.states.get(sessionId) || null;
   }
 
-  /**
-   * Update balance (atomic operation)
-   */
   updateBalance(sessionId: string, newBalance: number): void {
     const state = this.states.get(sessionId);
     if (state) {
@@ -58,7 +39,6 @@ export class GameStateManager {
   }
 
   /**
-   * Add round to history using a circular buffer
    * O(1) writes regardless of history size
    */
   addRound(sessionId: string, round: GameRound): void {
@@ -71,13 +51,9 @@ export class GameStateManager {
     meta.count = Math.min(meta.count + 1, this.MAX_HISTORY_SIZE);
     state.totalRounds++;
 
-    // Update stats atomically
     this.updateStats(state, round);
   }
 
-  /**
-   * Update statistics (optimized for minimal computation)
-   */
   private updateStats(state: GameState, round: GameRound): void {
     const stats = state.stats;
 
@@ -91,13 +67,11 @@ export class GameStateManager {
     stats.totalWagered += round.betAmount;
     stats.totalPayout += round.payout;
     stats.netPnL = stats.totalPayout - stats.totalWagered;
-
-    // Calculate win rate (avoid division by zero)
     stats.winRate = stats.totalRounds > 0 ? stats.wins / stats.totalRounds : 0;
   }
 
   /**
-   * Get recent history from circular buffer (oldest to newest)
+   * Returns up to `limit` rounds from the buffer, oldest to newest.
    */
   getHistory(sessionId: string, limit: number): GameRound[] {
     const state = this.states.get(sessionId);
@@ -115,48 +89,26 @@ export class GameStateManager {
     return result;
   }
 
-  /**
-   * Get stats (returns reference for read-only access)
-   */
   getStats(sessionId: string): GameStats | null {
     const state = this.states.get(sessionId);
     return state ? state.stats : null;
   }
 
-  /**
-   * Reset game state
-   */
   resetState(sessionId: string, initialBalance: number): GameState {
     this.states.delete(sessionId);
     this.historyMeta.delete(sessionId);
     return this.createSession(sessionId, initialBalance);
   }
 
-  /**
-   * Delete session (cleanup)
-   */
   deleteSession(sessionId: string): boolean {
     this.historyMeta.delete(sessionId);
     return this.states.delete(sessionId);
   }
 
-  /**
-   * Get session count
-   */
   getSessionCount(): number {
     return this.states.size;
   }
 
-  /**
-   * Get active session count
-   */
-  getActiveSessions(): number {
-    return this.states.size;
-  }
-
-  /**
-   * Create empty stats object
-   */
   private createEmptyStats(): GameStats {
     return {
       totalRounds: 0,
@@ -168,5 +120,4 @@ export class GameStateManager {
       winRate: 0,
     };
   }
-
 }
