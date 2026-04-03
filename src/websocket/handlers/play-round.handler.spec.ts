@@ -59,7 +59,7 @@ describe('PlayRoundHandler', () => {
 
   describe('handle', () => {
     it('should play a round and send a RoundResultResponse', () => {
-      const mockSocket = { emit: jest.fn() } as any;
+      const mockSocket = { send: jest.fn() } as any;
       const sessionId = 'sess-play';
       const message = {
         type: MessageType.PLAY_ROUND as const,
@@ -86,7 +86,7 @@ describe('PlayRoundHandler', () => {
     it('should throw GameError when stats is null after playing round', () => {
       (gameService.getStats as jest.Mock).mockReturnValueOnce(null);
 
-      const mockSocket = { emit: jest.fn() } as any;
+      const mockSocket = { send: jest.fn() } as any;
       const message = {
         type: MessageType.PLAY_ROUND as const,
         betAmount: 100,

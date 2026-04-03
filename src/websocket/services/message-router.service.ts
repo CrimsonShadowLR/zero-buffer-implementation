@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { Socket } from 'socket.io';
+import { WebSocket } from 'ws';
 import { GameError } from '../../game/game.service';
 import { decode } from '../../utils/binary-codec';
 import { ClientMessage, ErrorCode, MessageType, RiskLevel } from '../../types/game.types';
@@ -21,7 +21,7 @@ export class MessageRouterService {
     private readonly resetGameHandler: ResetGameHandler,
   ) {}
 
-  route(socket: Socket, buffer: Buffer, sessionId: string): void {
+  route(socket: WebSocket, buffer: Buffer, sessionId: string): void {
     let message: ClientMessage;
 
     try {

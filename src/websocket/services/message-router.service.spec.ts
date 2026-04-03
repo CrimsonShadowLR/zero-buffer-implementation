@@ -17,7 +17,7 @@ describe('MessageRouterService', () => {
   let getStatsHandler: GetStatsHandler;
   let resetGameHandler: ResetGameHandler;
 
-  const mockSocket = { id: 'sock-1', emit: jest.fn() } as any;
+  const mockSocket = { send: jest.fn() } as any;
   const sessionId = 'sess-router';
 
   beforeEach(async () => {

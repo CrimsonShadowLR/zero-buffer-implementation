@@ -48,7 +48,7 @@ describe('GetStatsHandler', () => {
 
   describe('handle', () => {
     it('should fetch stats and send a StatsResponse', () => {
-      const mockSocket = { emit: jest.fn() } as any;
+      const mockSocket = { send: jest.fn() } as any;
       const sessionId = 'sess-stats';
       const message = { type: MessageType.GET_STATS as const };
 
@@ -64,7 +64,7 @@ describe('GetStatsHandler', () => {
     it('should throw GameError when stats is null', () => {
       (gameService.getStats as jest.Mock).mockReturnValueOnce(null);
 
-      const mockSocket = { emit: jest.fn() } as any;
+      const mockSocket = { send: jest.fn() } as any;
       const message = { type: MessageType.GET_STATS as const };
 
       expect(() => handler.handle(mockSocket, 'sess-stats', message)).toThrow(GameError);

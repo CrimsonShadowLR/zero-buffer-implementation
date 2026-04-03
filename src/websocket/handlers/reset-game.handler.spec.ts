@@ -56,7 +56,7 @@ describe('ResetGameHandler', () => {
 
   describe('handle', () => {
     it('should reset session and send STATE_UPDATE response for valid initial balance', () => {
-      const mockSocket = { emit: jest.fn() } as any;
+      const mockSocket = { send: jest.fn() } as any;
       const sessionId = 'sess-reset';
       const message = { type: MessageType.RESET_GAME as const, initialBalance: 1000 };
 
@@ -71,7 +71,7 @@ describe('ResetGameHandler', () => {
     });
 
     it('should throw GameError for initialBalance of 0', () => {
-      const mockSocket = { emit: jest.fn() } as any;
+      const mockSocket = { send: jest.fn() } as any;
       const message = { type: MessageType.RESET_GAME as const, initialBalance: 0 };
 
       expect(() => handler.handle(mockSocket, 'sess-reset', message)).toThrow(GameError);
@@ -86,28 +86,28 @@ describe('ResetGameHandler', () => {
     });
 
     it('should throw GameError for negative initialBalance', () => {
-      const mockSocket = { emit: jest.fn() } as any;
+      const mockSocket = { send: jest.fn() } as any;
       const message = { type: MessageType.RESET_GAME as const, initialBalance: -500 };
 
       expect(() => handler.handle(mockSocket, 'sess-reset', message)).toThrow(GameError);
     });
 
     it('should throw GameError for non-integer initialBalance (float)', () => {
-      const mockSocket = { emit: jest.fn() } as any;
+      const mockSocket = { send: jest.fn() } as any;
       const message = { type: MessageType.RESET_GAME as const, initialBalance: 100.5 };
 
       expect(() => handler.handle(mockSocket, 'sess-reset', message)).toThrow(GameError);
     });
 
     it('should throw GameError for initialBalance exceeding MAX_BALANCE', () => {
-      const mockSocket = { emit: jest.fn() } as any;
+      const mockSocket = { send: jest.fn() } as any;
       const message = { type: MessageType.RESET_GAME as const, initialBalance: 1_000_000_001 };
 
       expect(() => handler.handle(mockSocket, 'sess-reset', message)).toThrow(GameError);
     });
 
     it('should accept initialBalance equal to MAX_BALANCE', () => {
-      const mockSocket = { emit: jest.fn() } as any;
+      const mockSocket = { send: jest.fn() } as any;
       const message = { type: MessageType.RESET_GAME as const, initialBalance: 1_000_000_000 };
 
       expect(() => handler.handle(mockSocket, 'sess-reset', message)).not.toThrow();
@@ -115,7 +115,7 @@ describe('ResetGameHandler', () => {
     });
 
     it('should accept initialBalance of 1 (minimum valid)', () => {
-      const mockSocket = { emit: jest.fn() } as any;
+      const mockSocket = { send: jest.fn() } as any;
       const message = { type: MessageType.RESET_GAME as const, initialBalance: 1 };
 
       expect(() => handler.handle(mockSocket, 'sess-reset', message)).not.toThrow();

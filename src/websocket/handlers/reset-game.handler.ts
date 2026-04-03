@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { Socket } from 'socket.io';
+import { WebSocket } from 'ws';
 import { GameService, GameError } from '../../game/game.service';
 import { SocketSenderService } from '../services/socket-sender.service';
 import {
@@ -18,7 +18,7 @@ export class ResetGameHandler {
     private readonly sender: SocketSenderService,
   ) {}
 
-  handle(socket: Socket, sessionId: string, message: ResetGameRequest): void {
+  handle(socket: WebSocket, sessionId: string, message: ResetGameRequest): void {
     if (
       !Number.isInteger(message.initialBalance) ||
       message.initialBalance <= 0 ||

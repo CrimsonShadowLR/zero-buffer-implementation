@@ -33,11 +33,11 @@ describe('SocketSenderService', () => {
   });
 
   describe('send', () => {
-    it('should encode the message and emit a binary event', () => {
+    it('should encode the message and send a binary frame', () => {
       const fakeBuffer = Buffer.from([0xaa, 0xbb]);
       mockEncode.mockReturnValue(fakeBuffer);
 
-      const mockSocket = { emit: jest.fn() } as any;
+      const mockSocket = { send: jest.fn() } as any;
       const message = {
         type: MessageType.STATE_UPDATE,
         balance: 500,
@@ -48,7 +48,7 @@ describe('SocketSenderService', () => {
       service.send(mockSocket, message);
 
       expect(mockEncode).toHaveBeenCalledWith(message);
-      expect(mockSocket.emit).toHaveBeenCalledWith('binary', fakeBuffer);
+      expect(mockSocket.send).toHaveBeenCalledWith(fakeBuffer);
     });
   });
 
@@ -57,7 +57,7 @@ describe('SocketSenderService', () => {
       const fakeBuffer = Buffer.from([0xff]);
       mockEncode.mockReturnValue(fakeBuffer);
 
-      const mockSocket = { emit: jest.fn() } as any;
+      const mockSocket = { send: jest.fn() } as any;
 
       service.sendError(mockSocket, ErrorCode.INVALID_MESSAGE, 'bad message');
 
@@ -66,7 +66,7 @@ describe('SocketSenderService', () => {
         code: ErrorCode.INVALID_MESSAGE,
         message: 'bad message',
       });
-      expect(mockSocket.emit).toHaveBeenCalledWith('binary', fakeBuffer);
+      expect(mockSocket.send).toHaveBeenCalledWith(fakeBuffer);
     });
   });
 });

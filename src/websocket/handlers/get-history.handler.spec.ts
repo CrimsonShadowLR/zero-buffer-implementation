@@ -50,7 +50,7 @@ describe('GetHistoryHandler', () => {
 
   describe('handle', () => {
     it('should fetch history and send a HistoryResponse', () => {
-      const mockSocket = { emit: jest.fn() } as any;
+      const mockSocket = { send: jest.fn() } as any;
       const sessionId = 'sess-history';
       const message = { type: MessageType.GET_HISTORY as const, limit: 5 };
 

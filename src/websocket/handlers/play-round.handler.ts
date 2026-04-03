@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { Socket } from 'socket.io';
+import { WebSocket } from 'ws';
 import { GameService, GameError } from '../../game/game.service';
 import { SocketSenderService } from '../services/socket-sender.service';
 import {
@@ -16,7 +16,7 @@ export class PlayRoundHandler {
     private readonly sender: SocketSenderService,
   ) {}
 
-  handle(socket: Socket, sessionId: string, message: PlayRoundRequest): void {
+  handle(socket: WebSocket, sessionId: string, message: PlayRoundRequest): void {
     const { betAmount, riskLevel } = message;
     const round = this.gameService.playRound(sessionId, betAmount, riskLevel);
     const stats = this.gameService.getStats(sessionId);

@@ -8,7 +8,6 @@ describe('GameGateway', () => {
   let gateway: GameGateway;
   let gameService: GameService;
   let router: MessageRouterService;
-  let sender: SocketSenderService;
 
   beforeEach(async () => {
     const mockGameService = {
@@ -21,7 +20,7 @@ describe('GameGateway', () => {
     };
 
     const mockSender = {
-      sendStateUpdate: jest.fn(),
+      send: jest.fn(),
     };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -36,168 +35,69 @@ describe('GameGateway', () => {
     gateway = module.get<GameGateway>(GameGateway);
     gameService = module.get<GameService>(GameService);
     router = module.get<MessageRouterService>(MessageRouterService);
-    sender = module.get<SocketSenderService>(SocketSenderService);
   });
 
   it('should be defined', () => {
     expect(gateway).toBeDefined();
   });
 
-  describe('afterInit', () => {
-    it('should log initialization and register connection listener', () => {
-      const connectionCallbacks: Record<string, ((...args: unknown[]) => void)[]> = {};
-
-      const mockServer = {
-        on: jest.fn((event: string, cb: (...args: unknown[]) => void) => {
-          if (!connectionCallbacks[event]) {
-            connectionCallbacks[event] = [];
-          }
-          connectionCallbacks[event].push(cb);
-        }),
-      };
-
-      gateway.afterInit(mockServer as any);
-
-      expect(mockServer.on).toHaveBeenCalledWith('connection', expect.any(Function));
-    });
-
-    it('should route binary message packets through the router', () => {
-      const packetCallbacks: Record<string, ((...args: unknown[]) => void)[]> = {};
-
-      const mockConn = {
-        on: jest.fn((event: string, cb: (...args: unknown[]) => void) => {
-          if (!packetCallbacks[event]) {
-            packetCallbacks[event] = [];
-          }
-          packetCallbacks[event].push(cb);
-        }),
-      };
-
-      const mockSocket = {
-        id: 'socket-123',
-        conn: mockConn,
-      };
-
-      let connectionCallback: ((socket: typeof mockSocket) => void) | null = null;
-
-      const mockServer = {
-        on: jest.fn((event: string, cb: (socket: typeof mockSocket) => void) => {
-          if (event === 'connection') {
-            connectionCallback = cb;
-          }
-        }),
-      };
-
-      gateway.afterInit(mockServer as any);
-
-      // Trigger connection
-      expect(connectionCallback).not.toBeNull();
-      connectionCallback!(mockSocket);
-
-      // Verify packet listener was registered
-      expect(mockConn.on).toHaveBeenCalledWith('packet', expect.any(Function));
-
-      const packetCallback = packetCallbacks['packet'][0];
-
-      // Test the true branch: packet.type === 'message' && data instanceof Buffer
-      const binaryPacket = { type: 'message', data: Buffer.from([0x01]) };
-      packetCallback(binaryPacket);
-      expect(router.route).toHaveBeenCalledWith(mockSocket, binaryPacket.data, 'socket-123');
-    });
-
-    it('should not route when packet type is not "message"', () => {
-      const packetCallbacks: Record<string, ((...args: unknown[]) => void)[]> = {};
-
-      const mockConn = {
-        on: jest.fn((event: string, cb: (...args: unknown[]) => void) => {
-          if (!packetCallbacks[event]) {
-            packetCallbacks[event] = [];
-          }
-          packetCallbacks[event].push(cb);
-        }),
-      };
-
-      const mockSocket = {
-        id: 'socket-456',
-        conn: mockConn,
-      };
-
-      let connectionCallback: ((socket: typeof mockSocket) => void) | null = null;
-
-      const mockServer = {
-        on: jest.fn((event: string, cb: (socket: typeof mockSocket) => void) => {
-          if (event === 'connection') {
-            connectionCallback = cb;
-          }
-        }),
-      };
-
-      gateway.afterInit(mockServer as any);
-      connectionCallback!(mockSocket);
-
-      const packetCallback = packetCallbacks['packet'][0];
-
-      // packet.type is not 'message'
-      packetCallback({ type: 'ping', data: Buffer.from([0x01]) });
-      expect(router.route).not.toHaveBeenCalled();
-    });
-
-    it('should not route when packet data is not a Buffer', () => {
-      const packetCallbacks: Record<string, ((...args: unknown[]) => void)[]> = {};
-
-      const mockConn = {
-        on: jest.fn((event: string, cb: (...args: unknown[]) => void) => {
-          if (!packetCallbacks[event]) {
-            packetCallbacks[event] = [];
-          }
-          packetCallbacks[event].push(cb);
-        }),
-      };
-
-      const mockSocket = {
-        id: 'socket-789',
-        conn: mockConn,
-      };
-
-      let connectionCallback: ((socket: typeof mockSocket) => void) | null = null;
-
-      const mockServer = {
-        on: jest.fn((event: string, cb: (socket: typeof mockSocket) => void) => {
-          if (event === 'connection') {
-            connectionCallback = cb;
-          }
-        }),
-      };
-
-      gateway.afterInit(mockServer as any);
-      connectionCallback!(mockSocket);
-
-      const packetCallback = packetCallbacks['packet'][0];
-
-      // data is a string, not a Buffer
-      packetCallback({ type: 'message', data: 'string-data' });
-      expect(router.route).not.toHaveBeenCalled();
-    });
-  });
-
   describe('handleConnection', () => {
-    it('should initialize session and send state update', () => {
-      const mockClient = { id: 'client-abc' } as any;
+    it('should initialize a session and attach a message listener', () => {
+      const mockClient = { on: jest.fn() } as any;
 
       gateway.handleConnection(mockClient);
 
-      expect(gameService.initializeSession).toHaveBeenCalledWith('client-abc', 0);
-      expect(sender.sendStateUpdate).not.toHaveBeenCalled();
+      const sessionId = (gameService.initializeSession as jest.Mock).mock.calls[0][0];
+      expect(typeof sessionId).toBe('string');
+      expect(sessionId.length).toBeGreaterThan(0);
+      expect(gameService.initializeSession).toHaveBeenCalledWith(sessionId, 0);
+      expect(mockClient.on).toHaveBeenCalledWith('message', expect.any(Function));
+    });
+
+    it('should route incoming binary frames through the router', () => {
+      const mockClient = { on: jest.fn() } as any;
+
+      gateway.handleConnection(mockClient);
+
+      const sessionId = (gameService.initializeSession as jest.Mock).mock.calls[0][0];
+      const messageCallback = (mockClient.on as jest.Mock).mock.calls[0][1];
+
+      const testBuffer = Buffer.from([0x01, 0x02]);
+      messageCallback(testBuffer);
+
+      expect(router.route).toHaveBeenCalledWith(mockClient, testBuffer, sessionId);
+    });
+
+    it('should generate a unique session ID per connection', () => {
+      const clientA = { on: jest.fn() } as any;
+      const clientB = { on: jest.fn() } as any;
+
+      gateway.handleConnection(clientA);
+      gateway.handleConnection(clientB);
+
+      const calls = (gameService.initializeSession as jest.Mock).mock.calls;
+      expect(calls[0][0]).not.toBe(calls[1][0]);
     });
   });
 
   describe('handleDisconnect', () => {
-    it('should end session on disconnect', () => {
-      const mockClient = { id: 'client-xyz' } as any;
+    it('should end the session for a previously connected client', () => {
+      const mockClient = { on: jest.fn() } as any;
+
+      gateway.handleConnection(mockClient);
+      const sessionId = (gameService.initializeSession as jest.Mock).mock.calls[0][0];
 
       gateway.handleDisconnect(mockClient);
 
-      expect(gameService.endSession).toHaveBeenCalledWith('client-xyz');
+      expect(gameService.endSession).toHaveBeenCalledWith(sessionId);
+    });
+
+    it('should not call endSession for an unknown client', () => {
+      const unknownClient = { on: jest.fn() } as any;
+
+      gateway.handleDisconnect(unknownClient);
+
+      expect(gameService.endSession).not.toHaveBeenCalled();
     });
   });
 });

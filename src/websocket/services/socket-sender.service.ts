@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { Socket } from 'socket.io';
+import { WebSocket } from 'ws';
 import { encode } from '../../utils/binary-codec';
 import {
   ErrorCode,
@@ -10,12 +10,13 @@ import {
 
 @Injectable()
 export class SocketSenderService {
-  send(socket: Socket, message: ServerMessage): void {
+  send(socket: WebSocket, message: ServerMessage): void {
+    if (socket.readyState !== WebSocket.OPEN) return;
     const buffer = encode(message);
-    socket.emit('binary', buffer);
+    socket.send(buffer);
   }
 
-  sendError(socket: Socket, code: ErrorCode, message: string): void {
+  sendError(socket: WebSocket, code: ErrorCode, message: string): void {
     const response: ErrorResponse = {
       type: MessageType.ERROR,
       code,

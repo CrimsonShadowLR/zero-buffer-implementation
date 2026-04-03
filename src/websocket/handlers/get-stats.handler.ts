@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { Socket } from 'socket.io';
+import { WebSocket } from 'ws';
 import { GameService, GameError } from '../../game/game.service';
 import { SocketSenderService } from '../services/socket-sender.service';
 import {
@@ -16,7 +16,7 @@ export class GetStatsHandler {
     private readonly sender: SocketSenderService,
   ) {}
 
-  handle(socket: Socket, sessionId: string, _message: GetStatsRequest): void {
+  handle(socket: WebSocket, sessionId: string, _message: GetStatsRequest): void {
     const stats = this.gameService.getStats(sessionId);
 
     if (!stats) {
