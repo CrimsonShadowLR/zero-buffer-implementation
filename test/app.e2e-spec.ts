@@ -1,7 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication } from '@nestjs/common';
 import { WsAdapter } from '@nestjs/platform-ws';
-import * as WebSocket from 'ws';
+import WebSocket from 'ws';
 import { pack, unpack } from 'msgpackr';
 import { AppModule } from './../src/app.module';
 

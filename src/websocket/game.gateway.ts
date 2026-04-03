@@ -7,7 +7,7 @@ import {
 } from '@nestjs/websockets';
 import { Logger, BeforeApplicationShutdown } from '@nestjs/common';
 import { randomUUID } from 'crypto';
-import { WebSocket } from 'ws';
+import WebSocket from 'ws';
 import { GameService } from '../game/game.service';
 import { MessageRouterService } from './services/message-router.service';
 
